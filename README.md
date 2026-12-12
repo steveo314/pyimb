@@ -41,4 +41,4 @@ Usage: imb.py\
 Example: imb.py -e 1 700 314159 99999 20500000399\
       [that's the White House, 1600 Pennsylvania Ave]\
 Note: <delivery> is 5+4 digits of zip, plus 2 digits of delivery point,\
-      (usually the last two digits of the street address)\
+      (usually the last two digits of the street address)

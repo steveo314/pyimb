@@ -219,6 +219,32 @@ def encode(barcode_id, service_type_id, mailer_id, serial, delivery):
         if fcs & 1 << i:
             r[i] = r[i] ^ 0x1FFF
     return make_bars(r)
+    
+    
+def encode_df(barcode):
+    tracking = barcode[:20]
+    delivery = barcode[20:]
+    n = convert_routing_code(delivery)
+    n = convert_tracking_code(n, tracking)
+    # convert to bytes for byte-based crc11 fun
+    fcs = crc11(to_bytes(n, 13))
+    codewords = binary_to_codewords(n)
+    codewords[9] *= 2
+    if fcs & (1 << 10):
+        codewords[0] += 659
+    r = []
+    for b in codewords:
+        if b < 1287:
+            r.append(tab5[b])
+        elif 127 <= b <= 1364:
+            r.append(tab2[b - 1287])
+        else:
+            raise ValueError
+    for i in range(10):
+        if fcs & 1 << i:
+            r[i] = r[i] ^ 0x1FFF
+    return make_bars(r)
+
 
 
 # the bits from the table seem scattered, there's probably some
@@ -325,8 +351,6 @@ def decode_df(codes):
         r[0] -= 659
     r[9] >>= 1
     binary = codewords_to_binary(r)
-    # fcs0 = crc11 (to_bytes (binary, 13))
-    # decimal = '%020d' % (int (binary),)
     a, tracking = unconvert_tracking_code(binary)
     routing_val = unconvert_routing_code(a)
     if a == 0:
@@ -337,7 +361,7 @@ def decode_df(codes):
         routing = f"{routing_val:09d}"
     else:
         routing = f"{routing_val:05d}"
-    print(f"routing: {routing}")
+    """ print(f"routing: {routing}")
     if len(routing) == 11:
         print(f"zip: {routing[:5]}-{routing[5:9]}, delivery point: {routing[9:]} ")
     elif len(routing) == 9:
@@ -346,7 +370,7 @@ def decode_df(codes):
         print(f"zip: {routing[:5]}")
     else:
         print("zip: empty")
-    print(f"tracking: {tracking}")
+    print(f"tracking: {tracking}") """
     barcode_id = tracking[0:2]
     service_type = tracking[2:5]
     if tracking[5] == "9":
@@ -422,16 +446,7 @@ def file_encode(filename):
     postal_df = postal_df.astype(object).fillna('')
     base_name = 'IMb_char'
     col_name = f"{base_name}_new" if base_name in postal_df.columns else base_name
-    postal_df[col_name] = postal_df.apply(
-        lambda row: encode(
-            int(row['barcode_id']),
-            int(row['service_type_id']),
-            int(row['mailer_id']),
-            int(row['serial_num']),
-            row['routing_code'],
-            ),
-            axis=1,
-    )
+    postal_df[col_name] = postal_df['IMb_digit'].apply(encode_df)
     postal_df.to_csv(filename_out, index=False) if type_of_file == "csv" else postal_df.to_excel(filename_out, index=False)
 
 
@@ -595,8 +610,10 @@ if __name__ == "__main__":
             "    -t : run tests\n"
             "    -d AAFDTDFDT... : decode\n"
             "    -df /path/to/filename : decode IMb_char field in file\n"
+            "        *Looks for IMb_char field!!"
             "    -e barcode-id service-type mailer-id serial delivery : encode to ASCII\n"
             "    -ef /path/to/filename : encode IMb_digit field in file\n"
+            "        *Looks for IMb_digit field!!"
             "    -h barcode-id service-type mailer-id serial delivery : encode to HTML\n"
             f"Example: {script_name} -e 1 700 314159 99999 20500000399\n"
             "   [that's the White House, 1600 Pennsylvania Ave]\n"

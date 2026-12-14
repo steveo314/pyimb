@@ -35,8 +35,10 @@ Usage: imb.py\
       -t : run tests\
       -d AAFDTDFDT... : decode\
       -df /path/to/filename : decode IMb_char field in file\
+            *Looks for IMb_char field!!\
       -e barcode-id service-type mailer-id serial delivery : encode to ASCII\
       -ef /path/to/filename : encode IMb_digit field in file\
+            *Looks for IMb_digit field!!\
       -h barcode-id service-type mailer-id serial delivery : encode to HTML\
 Example: imb.py -e 1 700 314159 99999 20500000399 [that's the White House, 1600 Pennsylvania Ave]\
 Note: <delivery> is 5+4 digits of zip, plus 2 digits of delivery point, usually the last two digits of the street address
